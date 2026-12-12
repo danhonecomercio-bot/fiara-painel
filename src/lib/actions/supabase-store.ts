@@ -2,6 +2,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ActionStore, OfferAction, OfferActionName, OfferActionStatus } from "./types";
 
+function text(value: unknown) {
+  return value == null ? null : String(value);
+}
+
 function asAction(row: unknown): OfferAction {
   const record = row as Record<string, unknown>;
   return {
@@ -13,6 +17,15 @@ function asAction(row: unknown): OfferAction {
     result_url: record.result_url == null ? null : String(record.result_url),
     error: record.error == null ? null : String(record.error),
     created_at: String(record.created_at),
+    payload:
+      record.payload && typeof record.payload === "object" && !Array.isArray(record.payload)
+        ? (record.payload as Record<string, unknown>)
+        : {},
+    builder_notes: text(record.builder_notes),
+    builder_session_url: text(record.builder_session_url),
+    fired_at: text(record.fired_at),
+    fire_error: text(record.fire_error),
+    updated_at: String(record.updated_at ?? record.created_at),
   };
 }
 
@@ -57,6 +70,16 @@ export function createSupabaseActionStore(client: SupabaseClient): ActionStore {
         .select("*")
         .eq("offer_id", offerId)
         .order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => asAction(row));
+    },
+    async listByAction(action, limit = 200) {
+      const { data, error } = await client
+        .from("offer_actions")
+        .select("*")
+        .eq("action", action)
+        .order("created_at", { ascending: false })
+        .limit(limit);
       if (error) throw new Error(error.message);
       return (data ?? []).map((row) => asAction(row));
     },

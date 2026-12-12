@@ -1,5 +1,7 @@
+import { AutoRefresh } from "@/components/auto-refresh";
 import { OfferFilters } from "@/components/offer-filters";
 import { OfferList } from "@/components/offer-list";
+import { latestModelarByOffer } from "@/lib/actions/modelar-list";
 import { listOfferCards } from "@/lib/data/read-offers";
 import { filterAndSort, parseFilters } from "@/lib/offers/query";
 
@@ -11,7 +13,7 @@ export default async function OfertasPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const cards = await listOfferCards();
+  const [cards, modelar] = await Promise.all([listOfferCards(), latestModelarByOffer()]);
   const filters = parseFilters(params);
   const offers = filterAndSort(cards, filters);
   const niches = unique(cards.map((card) => card.niche).filter((value): value is string => Boolean(value)));
@@ -33,6 +35,7 @@ export default async function OfertasPage({
 
   return (
     <div className="grid gap-5">
+      <AutoRefresh seconds={30} />
       <header className="grid gap-2">
         <h1 className="font-display text-3xl text-gold sm:text-4xl">Ofertas em escala</h1>
         <p className="max-w-3xl text-sm leading-6 text-muted">
@@ -56,7 +59,7 @@ export default async function OfertasPage({
           <p className="mt-2 text-sm text-muted">Limpe a busca ou escolha outro nicho.</p>
         </div>
       ) : (
-        <OfferList offers={offers} />
+        <OfferList offers={offers} modelar={modelar} />
       )}
     </div>
   );

@@ -137,6 +137,11 @@ export class MemoryOfferRepository implements OfferRepository {
     return this.offers.delete(slug);
   }
 
+  async getOfferById(id: string): Promise<OfferDetail | null> {
+    const offer = [...this.offers.values()].find((row) => row.id === id);
+    return offer ? cloneDetail(offer) : null;
+  }
+
   async listOffers(query: ListQuery): Promise<OfferDetail[]> {
     let rows = [...this.offers.values()];
     if (query.since) {

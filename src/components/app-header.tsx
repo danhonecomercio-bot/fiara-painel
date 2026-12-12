@@ -15,6 +15,9 @@ export async function AppHeader() {
           <Link href="/" className="text-white hover:text-gold">
             Ofertas
           </Link>
+          <Link href="/pedidos" className="text-white hover:text-gold">
+            Pedidos
+          </Link>
           {user.role === "admin" ? (
             <Link href="/admin" className="text-white hover:text-gold">
               Membros

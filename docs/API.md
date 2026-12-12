@@ -292,15 +292,15 @@ Snapshots vêm do mais novo para o mais antigo, no máximo 30.
 
 ## Ações da página de detalhe
 
-Os botões **Baixar top ads** e **Modelar** não chamam o webhook pelo navegador. O servidor do painel faz um único `POST`, com timeout de 8 segundos, e grava o pedido em `offer_actions`.
+Os botões **Baixar top ads** e **Varredura em idiomas** não chamam o webhook pelo navegador. O servidor do painel faz um único `POST`, com timeout de 8 segundos, e grava o pedido em `offer_actions`.
 
 | Botão ou automático | `action` | Variáveis |
 | --- | --- | --- |
 | Baixar top ads e dissecar (oferta nova) | `baixar_top_ads`, `dissecar` | `DISSECADOR_WEBHOOK_URL` e `DISSECADOR_WEBHOOK_KEY`. Se esse par faltar, vale `TOPADS_WEBHOOK_URL` e `TOPADS_WEBHOOK_KEY`. |
 | Varredura em idiomas | `varredura_idiomas` | `MINERADOR_WEBHOOK_URL` e `MINERADOR_WEBHOOK_KEY`. Se esse par faltar, vale `DISSECADOR_WEBHOOK_URL` e `DISSECADOR_WEBHOOK_KEY`. |
-| Modelar | `modelar` | `MODELADOR_WEBHOOK_URL` e `MODELADOR_WEBHOOK_KEY` |
+| Modelar | `modelar` | Não usa webhook: aciona o Builder. Ver “Modelar aciona o Builder”. |
 
-Sem o par de variáveis, o botão fica desabilitado: “não configurado” em top ads e na varredura, “em breve” em modelar. Na varredura, o par do Dissecador conta como configurado quando o do Minerador não existe. O botão **Varredura em idiomas** aparece em toda oferta, com ou sem nota. O disparo automático (dissecar na oferta nova, varredura quando a nota chega a 3,5 ou mais) só registra no log e não chama o webhook se nenhum par aplicável estiver configurado.
+Sem o par de variáveis, o botão fica desabilitado: “não configurado” em top ads e na varredura. Na varredura, o par do Dissecador conta como configurado quando o do Minerador não existe. O botão **Varredura em idiomas** aparece em toda oferta, com ou sem nota. O disparo automático (dissecar na oferta nova, varredura quando a nota chega a 3,5 ou mais) só registra no log e não chama o webhook se nenhum par aplicável estiver configurado.
 
 O painel manda:
 
@@ -326,7 +326,51 @@ X-Automation-Key: <WEBHOOK_KEY>
 }
 ```
 
-A linha em `offer_actions` é criada antes do POST. `action` é `baixar_top_ads`, `modelar`, `dissecar` ou `varredura_idiomas`. `action_id` é o `id` dessa linha e é o mesmo valor do `PATCH /api/offer-actions/:id`. `funnel_slug` é o `slug` da oferta em minúsculas. `meta_library_urls` já vem sem rastreio. `requested_by` é o e-mail de quem clicou, ou `sistema` no disparo automático. O corpo de **Modelar**, **dissecar** e **varredura** é o mesmo, mudando só `action`.
+A linha em `offer_actions` é criada antes do POST. `action` é `baixar_top_ads`, `modelar`, `dissecar` ou `varredura_idiomas`. `action_id` é o `id` dessa linha e é o mesmo valor do `PATCH /api/offer-actions/:id`. `funnel_slug` é o `slug` da oferta em minúsculas. `meta_library_urls` já vem sem rastreio. `requested_by` é o e-mail de quem clicou, ou `sistema` no disparo automático. O corpo de **dissecar** e **varredura** é o mesmo, mudando só `action`.
+
+## Modelar aciona o Builder
+
+O botão **Modelar** abre um formulário (idiomas/países, modelo de página, preço do front por idioma, observações). O painel grava a linha em `offer_actions` com `status: "pending"` e o formulário em `payload`:
+
+```json
+{
+  "languages": ["EN", "ES"],
+  "other_language": "",
+  "page_model": "quiz_lp",
+  "front_prices": { "EN": "$ 27", "ES": "€ 27" },
+  "notes": "Manter os 2 bumps."
+}
+```
+
+`languages`: `EN`, `ES`, `FR`, `DE`, `IT`, `PT`, `OUTRO` (com `other_language`). `page_model`: `quiz_lp` (quiz + LP; o A/B com VSL espera a VSL), `vsl` (VSL direta), `lp` (LP direta).
+
+Logo depois, o **servidor** (nunca o navegador) faz uma única chamada, sem retry, porque cada chamada abre um trabalho novo do Builder ([doc da rotina](https://platform.claude.com/docs/en/api/claude-code/routines-fire)):
+
+```http
+POST $BUILDER_MODELAR_FIRE_URL
+Authorization: Bearer $BUILDER_MODELAR_FIRE_TOKEN
+anthropic-version: 2026-10-21
+Content-Type: application/json
+
+{ "text": "modelar <id da linha em offer_actions>" }
+```
+
+- 200: `status = "sent"`, `fired_at = now()`, `builder_session_url` = `claude_code_session_url` da resposta.
+- Erro ou tempo esgotado (15 s): `status = "failed"` e `fire_error` (no 429, com o `Retry-After`).
+- Sem as duas variáveis: não chama nada, a linha fica `pending` e a tela mostra “Builder não configurado”.
+
+**Acionar de novo** (`POST /api/offer-actions/:id/acionar`, só membro logado) aciona o Builder de novo para um `modelar` que está `failed`, `pending` há mais de 30 s, ou `sent` sem `fired_at` (os pedidos antigos do Grok). Nada é reacionado sozinho.
+
+Status do Modelar na tela: `pending` Pendente, `sent` Enviado, `in_progress` Em andamento, `waiting_ok` Esperando teu ok, `done` Pronto, `failed` Falhou. Card da oferta, lista de ofertas e a página **Pedidos** (`/pedidos`) se atualizam a cada 30 s.
+
+### O que o Builder usa
+
+Pela API do painel, com `Authorization: Bearer $BUILDER_API_KEY` (só vale nos dois endpoints abaixo) ou `BOT_API_KEY`:
+
+- `GET /api/offer-actions/:id`: devolve `{ ok, action, offer }`, com o `payload` e a oferta inteira (bibliotecas e até 30 snapshots).
+- `PATCH /api/offer-actions/:id`: `status` (`in_progress`, `waiting_ok`, `done`, `failed`), `builder_notes`, `result_url` (preview ou PR), `error`.
+
+Direto no banco, pelo papel `funis_builder` (sem login; use por JWT com `role: funis_builder` ou dê login a ele no SQL Editor): lê `offers`, `offer_snapshots`, `offer_libraries` e `offer_actions`, e só atualiza `status`, `builder_notes`, `result_url`, `error` e `updated_at` em pedidos `modelar`. `updated_at` também é atualizado por trigger.
 
 `dissecar` dispara sozinho no primeiro `POST` de um slug novo. Não dispara de novo nos snapshots seguintes. `varredura_idiomas` dispara sozinha quando um `PATCH` grava `opportunity_score >= 3.5` (nota direta ou soma do `score_breakdown`) e a oferta ainda não tem nenhum pedido `varredura_idiomas`. O botão manual não depende da nota: qualquer membro logado pode pedi-lo. Sem `MINERADOR_WEBHOOK_URL` e `MINERADOR_WEBHOOK_KEY`, a varredura usa o webhook do Dissecador, com o mesmo corpo e `action: "varredura_idiomas"`. Só fica desabilitada com “não configurado”, e o automático não chama o webhook, se nenhum dos dois pares estiver configurado.
 
@@ -393,7 +437,7 @@ Chave de idioma ausente em `results`: aquele idioma não foi varrido. Lista vazi
 }
 ```
 
-Status do pedido: `pending`, `sent`, `failed`, `done`. O botão mostra “Pedido enviado” depois do POST aceito, “Falhou” se o webhook recusar ou estourar o tempo, e o link “Pasta no Drive” quando o bot marcar `done` com `result_url`.
+Status do pedido: `pending`, `sent`, `failed`, `done` (o Modelar também usa `in_progress` e `waiting_ok`). O botão mostra “Pedido enviado” depois do POST aceito, “Falhou” se o webhook recusar ou estourar o tempo, e o link “Pasta no Drive” quando o bot marcar `done` com `result_url`.
 
 ### PATCH /api/offer-actions/:id
 
@@ -409,7 +453,7 @@ curl -sS -X PATCH "$APP_URL/api/offer-actions/8d2c1c3e-1b4a-4f0e-9c2a-6b7d8e9f0a
   }'
 ```
 
-`status` é `done` ou `failed`. `result_url` é opcional e, se vier, precisa ser http(s); parâmetros de rastreio são removidos. `error` é o texto guardado quando falha.
+`status` é `done` ou `failed` (`in_progress` e `waiting_ok` só em pedidos `modelar`). `builder_notes` só vale em `modelar`. `result_url` é opcional e, se omitido, mantém o que já estava e, se vier, precisa ser http(s); parâmetros de rastreio são removidos. `error` é o texto guardado quando falha.
 
 ### Resposta 200
 
