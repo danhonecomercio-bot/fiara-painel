@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { requestOfferAction, ActionRequestError } from "@/lib/actions/request";
+import { builderConfig, modelarPayloadSchema } from "@/lib/actions/builder";
+import { requestModelar, requestOfferAction, ActionRequestError } from "@/lib/actions/request";
 import { getActionStore } from "@/lib/actions/store";
 import { BUTTON_ACTIONS } from "@/lib/actions/types";
 import { webhookConfig } from "@/lib/actions/webhook";
@@ -9,6 +10,7 @@ import { getOfferDetail } from "@/lib/data/read-offers";
 const bodySchema = z
   .object({
     action: z.enum(BUTTON_ACTIONS),
+    payload: z.unknown().optional(),
   })
   .strict();
 
@@ -58,6 +60,40 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
   const { slug } = await context.params;
   const offer = await getOfferDetail(decodeURIComponent(slug));
   if (!offer) return json({ error: "nao_encontrada", message: "Não há oferta com esse slug." }, 404);
+
+  if (parsed.data.action === "modelar") {
+    const form = modelarPayloadSchema.safeParse(parsed.data.payload ?? {});
+    if (!form.success) {
+      return json(
+        {
+          error: "payload_invalido",
+          message: form.error.issues[0]?.message ?? "Preencha o formulário do Modelar.",
+          issues: form.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message })),
+        },
+        400,
+      );
+    }
+    try {
+      const config = builderConfig();
+      const action = await requestModelar({
+        offer,
+        payload: form.data,
+        requestedBy: user.email,
+        store: getActionStore(),
+        config,
+      });
+      return json({ ok: true, action, builder_configured: config != null });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Falha ao registrar o pedido.";
+      if (/payload|fired_at|builder_|check constraint/i.test(message)) {
+        return json(
+          { error: "nao_configurado", message: "O banco ainda não tem as colunas do Builder. Rode a migração nova." },
+          503,
+        );
+      }
+      return json({ error: "falha_interna", message }, 500);
+    }
+  }
 
   try {
     const action = await requestOfferAction({

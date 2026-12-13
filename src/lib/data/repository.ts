@@ -6,4 +6,5 @@ export interface OfferRepository {
   patchOffer(slug: string, patch: OfferPatch): Promise<OfferDetail | null>;
   deleteOffer(slug: string): Promise<boolean>;
   listOffers(query: ListQuery): Promise<OfferDetail[]>;
+  getOfferById(id: string): Promise<OfferDetail | null>;
 }

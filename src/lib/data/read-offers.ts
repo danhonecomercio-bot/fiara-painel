@@ -3,6 +3,7 @@ import { isDemoMode } from "../demo-mode";
 import { createClient } from "../supabase/server";
 import { getDemoRepository } from "./demo-store";
 import { mapCardRow, mapOfferRow } from "./map-offer";
+import { getOfferRepository } from "./repository-factory";
 
 export async function listOfferCards() {
   if (isDemoMode()) {
@@ -43,4 +44,10 @@ export async function getOfferDetail(slug: string) {
   if (result.error) throw new Error(result.error.message);
   if (!result.data) return null;
   return mapOfferRow(result.data);
+}
+
+/** Leitura com a service role, para chamadas de bot (sem sessão de membro). */
+export async function getOfferById(id: string) {
+  const repo = await getOfferRepository();
+  return repo.getOfferById(id);
 }

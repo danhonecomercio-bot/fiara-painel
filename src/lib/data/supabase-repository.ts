@@ -160,6 +160,18 @@ export class SupabaseOfferRepository implements OfferRepository {
     return (data?.length ?? 0) > 0;
   }
 
+  async getOfferById(id: string): Promise<OfferDetail | null> {
+    const first = await this.client
+      .from("offers")
+      .select(OFFER_SELECT)
+      .eq("id", id)
+      .order("captured_at", { referencedTable: "offer_snapshots", ascending: false })
+      .limit(30, { referencedTable: "offer_snapshots" })
+      .maybeSingle();
+    if (first.error) throw new Error(first.error.message);
+    return first.data ? mapOfferRow(first.data) : null;
+  }
+
   async listOffers(query: ListQuery): Promise<OfferDetail[]> {
     let request = this.client
       .from("offers")
