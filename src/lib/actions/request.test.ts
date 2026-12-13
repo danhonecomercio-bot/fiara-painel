@@ -207,19 +207,11 @@ describe("webhook de ações", () => {
 });
 
 describe("fila do Swipe", () => {
-  it("manda baixar_top_ads, dissecar e varredura_idiomas pra fila, e modelar segue no webhook", () => {
-    const saved = { url: process.env.MODELADOR_WEBHOOK_URL, key: process.env.MODELADOR_WEBHOOK_KEY };
-    delete process.env.MODELADOR_WEBHOOK_URL;
-    delete process.env.MODELADOR_WEBHOOK_KEY;
+  it("manda baixar_top_ads, dissecar e varredura_idiomas pra fila, e deixa modelar fora", () => {
     assert.equal(actionTarget("baixar_top_ads"), "fila");
     assert.equal(actionTarget("dissecar"), "fila");
     assert.equal(actionTarget("varredura_idiomas"), "fila");
     assert.equal(actionTarget("modelar"), null);
-    process.env.MODELADOR_WEBHOOK_URL = "https://builder.exemplo/hook";
-    process.env.MODELADOR_WEBHOOK_KEY = "mod";
-    assert.equal((actionTarget("modelar") as { url: string }).url, "https://builder.exemplo/hook");
-    restore("MODELADOR_WEBHOOK_URL", saved.url);
-    restore("MODELADOR_WEBHOOK_KEY", saved.key);
   });
 
   it("grava pending e não chama webhook quando o destino é a fila", async () => {

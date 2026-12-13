@@ -10,7 +10,7 @@ export function createMemoryActionStore(seed: OfferAction[] = []): ActionStore {
     async update(id, patch) {
       const current = rows.get(id);
       if (!current) return null;
-      const next = { ...current, ...patch };
+      const next = { ...current, ...patch, updated_at: new Date().toISOString() };
       rows.set(id, next);
       return { ...next };
     },
@@ -32,11 +32,20 @@ export function createMemoryActionStore(seed: OfferAction[] = []): ActionStore {
         .filter((row) => row.offer_id === offerId)
         .map((row) => ({ ...row }));
     },
+    async listByAction(action, limit = 200) {
+      return [...rows.values()]
+        .filter((row) => row.action === action)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, limit)
+        .map((row) => ({ ...row }));
+    },
   };
 }
 
-const demoStore = createMemoryActionStore();
+// globalThis: sobrevive ao recarregamento do módulo no modo demo, como o repositório de ofertas.
+const holder = globalThis as { __fiaraDemoActions?: ActionStore };
 
 export function getDemoActionStore() {
-  return demoStore;
+  holder.__fiaraDemoActions ??= createMemoryActionStore();
+  return holder.__fiaraDemoActions;
 }

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { OfferDetailView } from "@/components/offer-detail";
+import { builderConfig } from "@/lib/actions/builder";
 import { getActionStore } from "@/lib/actions/store";
 import { actionTarget } from "@/lib/actions/queue";
-import { webhookConfig } from "@/lib/actions/webhook";
 import { getOfferDetail } from "@/lib/data/read-offers";
 
 export const metadata = { title: "Oferta" };
@@ -19,7 +19,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
       offer={offer}
       actions={actions}
       topadsReady={actionTarget("baixar_top_ads") != null}
-      modelarReady={webhookConfig("modelar") != null}
+      builderConfigured={builderConfig() != null}
       varreduraReady={actionTarget("varredura_idiomas") != null}
     />
   );

@@ -24,7 +24,8 @@ export function webhookConfig(action: OfferActionName): WebhookConfig | null {
       pair("DISSECADOR_WEBHOOK_URL", "DISSECADOR_WEBHOOK_KEY")
     );
   }
-  return pair("MODELADOR_WEBHOOK_URL", "MODELADOR_WEBHOOK_KEY");
+  // Modelar não usa mais webhook: aciona o Builder (ver builder.ts).
+  return null;
 }
 
 export function webhookBody(input: {

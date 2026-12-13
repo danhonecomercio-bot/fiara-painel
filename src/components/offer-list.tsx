@@ -1,16 +1,20 @@
 import Link from "next/link";
 import { AdsReadout } from "@/components/ads-readout";
+import { ModelarChip } from "@/components/modelar-status";
+import type { OfferAction } from "@/lib/actions/types";
 import { OportunidadeMark, OpportunityBadge } from "@/components/opportunity-badge";
 import { formatFunnel, formatListUpdated, formatTicketCompact } from "@/lib/offers/format";
 import type { OfferCard } from "@/lib/offers/types";
 
-export function OfferList({ offers }: { offers: OfferCard[] }) {
+type ModelarMap = Record<string, OfferAction>;
+
+export function OfferList({ offers, modelar = {} }: { offers: OfferCard[]; modelar?: ModelarMap }) {
   return (
     <>
       <ul className="grid gap-3 md:hidden">
         {offers.map((offer) => (
           <li key={offer.id}>
-            <OfferCardView offer={offer} />
+            <OfferCardView offer={offer} modelar={modelar[offer.id] ?? null} />
           </li>
         ))}
       </ul>
@@ -32,7 +36,7 @@ export function OfferList({ offers }: { offers: OfferCard[] }) {
             {offers.map((offer) => (
               <tr key={offer.id} className="border-t border-line align-top hover:bg-panel/70">
                 <td className="px-3 py-2.5">
-                  <OfferTitle offer={offer} />
+                  <OfferTitle offer={offer} modelar={modelar[offer.id] ?? null} />
                 </td>
                 <td className="px-3 py-2.5 whitespace-nowrap">
                   <AdsReadout
@@ -65,14 +69,14 @@ export function OfferList({ offers }: { offers: OfferCard[] }) {
   );
 }
 
-function OfferCardView({ offer }: { offer: OfferCard }) {
+function OfferCardView({ offer, modelar }: { offer: OfferCard; modelar: OfferAction | null }) {
   return (
     <Link
       href={`/ofertas/${encodeURIComponent(offer.slug)}`}
       className="grid gap-2 rounded-md border border-line bg-panel p-3 hover:border-gold/50"
     >
       <div className="flex items-start justify-between gap-3">
-        <OfferTitle offer={offer} linked={false} />
+        <OfferTitle offer={offer} linked={false} modelar={modelar} />
         <span className="inline-flex flex-wrap items-center justify-end gap-1">
           <OportunidadeMark available={offer.modeling_opportunity} />
           <OpportunityBadge score={offer.opportunity_score} />
@@ -108,7 +112,15 @@ function TicketCell({ value }: { value: string | null }) {
   );
 }
 
-function OfferTitle({ offer, linked = true }: { offer: OfferCard; linked?: boolean }) {
+function OfferTitle({
+  offer,
+  linked = true,
+  modelar = null,
+}: {
+  offer: OfferCard;
+  linked?: boolean;
+  modelar?: OfferAction | null;
+}) {
   const title = (
     <span className="font-display text-lg leading-6 text-gold">{offer.title}</span>
   );
@@ -135,6 +147,21 @@ function OfferTitle({ offer, linked = true }: { offer: OfferCard; linked?: boole
         ) : null}
         {offer.expert ? <span className="text-xs text-muted">Expert</span> : null}
       </div>
+      {modelar ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <ModelarChip row={modelar} />
+          {modelar.builder_session_url && linked ? (
+            <a
+              href={modelar.builder_session_url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-gold underline decoration-gold/40 underline-offset-2"
+            >
+              ver o Builder trabalhando
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

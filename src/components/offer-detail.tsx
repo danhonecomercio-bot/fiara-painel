@@ -14,13 +14,13 @@ export function OfferDetailView({
   offer,
   actions,
   topadsReady,
-  modelarReady,
+  builderConfigured,
   varreduraReady,
 }: {
   offer: OfferDetail;
   actions: OfferAction[];
   topadsReady: boolean;
-  modelarReady: boolean;
+  builderConfigured: boolean;
   varreduraReady: boolean;
 }) {
   const latest = offer.snapshots[0] ?? null;
@@ -56,8 +56,9 @@ export function OfferDetailView({
           slug={offer.slug}
           initial={actions}
           topadsReady={topadsReady}
-          modelarReady={modelarReady}
+          builderConfigured={builderConfigured}
           varreduraReady={varreduraReady}
+          funnelModel={offer.funnel_model}
         />
         <p className="text-sm text-muted">
           {latest ? formatUpdated(latest.captured_at) : "sem leitura"} · slug {offer.slug}
