@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { autoSkipMessage, shouldAutoVarredura } from "../actions/auto";
 import { requestOfferAction } from "../actions/request";
-import { webhookConfig } from "../actions/webhook";
+import { actionTarget } from "../actions/queue";
 import type { OfferRepository } from "../data/repository";
 import {
   normalizePostBody,
@@ -355,7 +355,7 @@ async function fireAuto(
   action: "dissecar" | "varredura_idiomas",
   offer: Pick<OfferDetail, "id" | "slug" | "title" | "libraries">,
 ) {
-  const config = webhookConfig(action);
+  const config = actionTarget(action);
   if (!config) {
     console.info(autoSkipMessage(action, offer.slug));
     return;
@@ -377,7 +377,7 @@ async function fireAuto(
 
 async function maybeVarredura(offer: OfferDetail, score: number | null | undefined) {
   if (score == null || score < 3.5) return;
-  const config = webhookConfig("varredura_idiomas");
+  const config = actionTarget("varredura_idiomas");
   if (!config) {
     console.info(autoSkipMessage("varredura_idiomas", offer.slug));
     return;
