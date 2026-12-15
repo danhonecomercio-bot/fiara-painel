@@ -488,7 +488,7 @@ O CopyScale (remessas de anúncios) pede referência ao Swipe disparando a taref
 
 | Texto do disparo | `action` | `offer_id` | `result_url` no fim |
 |---|---|---|---|
-| `minerar_nicho <nicho> \| idiomas: <EN, ES...> \| minimo: <n> \| obs: <texto>` | `minerar_nicho` | `null` (o pedido ainda não tem oferta) | `https://painel.fiara.com.br/?niche=<nicho>`; `payload.offers` lista os slugs publicados |
+| `minerar_nicho <nicho> \| idiomas: <EN, ES...> \| minimo: <n> \| obs: <texto>` | `minerar_nicho` | `null` (o pedido ainda não tem oferta) | `https://painel.fiara.com.br/?nicho=<Nicho>`; `payload.offers` lista os slugs publicados |
 | `baixar_top_ads <slug> \| quantos: <5 ou 10>` | `baixar_top_ads` | a oferta | pasta de top ads no Drive (`<slug>-<n>.mp4`) |
 | `dissecar <slug>` | `dissecar` | a oferta | link do Doc da dissecação |
 | `varredura <slug>` | `varredura_idiomas` | a oferta | link da oferta no painel |
