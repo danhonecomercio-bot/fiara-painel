@@ -3,7 +3,7 @@ import { builderConfig, modelarPayloadSchema } from "@/lib/actions/builder";
 import { requestModelar, requestOfferAction, ActionRequestError } from "@/lib/actions/request";
 import { getActionStore } from "@/lib/actions/store";
 import { BUTTON_ACTIONS } from "@/lib/actions/types";
-import { webhookConfig } from "@/lib/actions/webhook";
+import { actionTarget } from "@/lib/actions/queue";
 import { readCurrentUser } from "@/lib/auth/session";
 import { getOfferDetail } from "@/lib/data/read-offers";
 
@@ -101,7 +101,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
       action: parsed.data.action,
       requestedBy: user.email,
       store: getActionStore(),
-      config: webhookConfig(parsed.data.action),
+      config: actionTarget(parsed.data.action),
     });
     return json({ ok: true, action });
   } catch (error) {

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { OfferDetail } from "../offers/types";
 import { createMemoryActionStore } from "./memory-store";
 import { shouldAutoVarredura } from "./auto";
+import { actionTarget } from "./queue";
 import { requestOfferAction } from "./request";
 import { postWebhook, webhookBody, webhookConfig } from "./webhook";
 
@@ -202,5 +203,33 @@ describe("webhook de ações", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe("fila do Swipe", () => {
+  it("manda baixar_top_ads, dissecar e varredura_idiomas pra fila, e deixa modelar fora", () => {
+    assert.equal(actionTarget("baixar_top_ads"), "fila");
+    assert.equal(actionTarget("dissecar"), "fila");
+    assert.equal(actionTarget("varredura_idiomas"), "fila");
+    assert.equal(actionTarget("modelar"), null);
+  });
+
+  it("grava pending e não chama webhook quando o destino é a fila", async () => {
+    const store = createMemoryActionStore();
+    let posts = 0;
+    const row = await requestOfferAction({
+      offer: offer(),
+      action: "varredura_idiomas",
+      requestedBy: "membro@fiara.com.br",
+      store,
+      config: "fila",
+      post: async () => {
+        posts += 1;
+      },
+    });
+    assert.equal(row.status, "pending");
+    assert.equal(posts, 0);
+    const saved = await store.get(row.id);
+    assert.equal(saved?.status, "pending");
   });
 });

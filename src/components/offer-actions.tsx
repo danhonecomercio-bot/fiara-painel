@@ -152,7 +152,8 @@ function ActionButton({
 
 function DissecarStatus({ row }: { row: OfferAction | null }) {
   if (!row) return null;
-  if (row.status === "pending" || row.status === "sent") {
+  if (row.status === "pending") return <p className="text-xs text-gold">Na fila para dissecar</p>;
+  if (row.status === "sent") {
     return <p className="text-xs text-gold">Dissecando…</p>;
   }
   if (row.status === "failed") return <p className="text-xs text-danger">Falhou</p>;
@@ -174,9 +175,9 @@ function DissecarStatus({ row }: { row: OfferAction | null }) {
 function statusLine(row: OfferAction | null, ready: boolean, disabledHint: string, busy: boolean) {
   if (!ready) return <p className="text-xs text-muted">{disabledHint}</p>;
   if (busy) return <p className="text-xs text-muted">Enviando…</p>;
-  if (!row || row.status === "pending" || row.status === "sent") {
-    return row ? <p className="text-xs text-gold">Pedido enviado</p> : null;
-  }
+  if (!row) return null;
+  if (row.status === "pending") return <p className="text-xs text-gold">Na fila</p>;
+  if (row.status === "sent") return <p className="text-xs text-gold">Pedido enviado</p>;
   if (row.status === "failed") return <p className="text-xs text-danger">Falhou</p>;
   if (row.result_url) {
     return (

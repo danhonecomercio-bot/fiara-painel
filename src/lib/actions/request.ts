@@ -7,14 +7,15 @@ import {
   type BuilderConfig,
   type ModelarPayload,
 } from "./builder";
-import { postWebhook, webhookBody, type WebhookConfig } from "./webhook";
+import type { ActionTarget } from "./queue";
+import { postWebhook, webhookBody } from "./webhook";
 
 export async function requestOfferAction(input: {
   offer: Pick<OfferDetail, "id" | "slug" | "title" | "libraries">;
   action: OfferActionName;
   requestedBy: string;
   store: ActionStore;
-  config: WebhookConfig | null;
+  config: ActionTarget;
   now?: Date;
   post?: typeof postWebhook;
 }): Promise<OfferAction> {
@@ -43,6 +44,9 @@ export async function requestOfferAction(input: {
     updated_at: requestedAt,
   };
   await input.store.insert(row);
+
+  // Fila: o pedido fica em "pending" até o projeto Swipe pegar e marcar done/failed.
+  if (input.config === "fila") return row;
 
   const body = webhookBody({
     action: input.action,

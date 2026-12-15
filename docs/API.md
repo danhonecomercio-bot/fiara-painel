@@ -292,7 +292,13 @@ Snapshots vêm do mais novo para o mais antigo, no máximo 30.
 
 ## Ações da página de detalhe
 
-Os botões **Baixar top ads** e **Varredura em idiomas** não chamam o webhook pelo navegador. O servidor do painel faz um único `POST`, com timeout de 8 segundos, e grava o pedido em `offer_actions`.
+### Fila do Swipe (Baixar top ads, dissecar e Varredura em idiomas)
+
+`baixar_top_ads`, `dissecar` e `varredura_idiomas` não chamam webhook. O painel só grava o pedido em `offer_actions` com `status: "pending"` e o botão mostra “Na fila”. O projeto Swipe lê os pedidos `pending`, faz o trabalho e fecha com `PATCH /api/offer-actions/:id` (`done` com `result_url`, ou `failed` com `error`). Os dois botões ficam sempre ativos. Os disparos automáticos (dissecar no primeiro `POST` de um slug, varredura quando a nota chega a 3,5) gravam na mesma fila. As variáveis `DISSECADOR_*`, `TOPADS_*` e `MINERADOR_*` deixaram de ser usadas.
+
+### Modelar
+
+A tabela abaixo é o comportamento antigo dos webhooks; o fluxo atual do Modelar (Builder) está descrito mais abaixo.
 
 | Botão ou automático | `action` | Variáveis |
 | --- | --- | --- |
@@ -437,7 +443,7 @@ Chave de idioma ausente em `results`: aquele idioma não foi varrido. Lista vazi
 }
 ```
 
-Status do pedido: `pending`, `sent`, `failed`, `done` (o Modelar também usa `in_progress` e `waiting_ok`). O botão mostra “Pedido enviado” depois do POST aceito, “Falhou” se o webhook recusar ou estourar o tempo, e o link “Pasta no Drive” quando o bot marcar `done` com `result_url`.
+Status do pedido: `pending`, `sent`, `failed`, `done` (o Modelar também usa `in_progress` e `waiting_ok`). O botão mostra “Na fila” enquanto o pedido do Swipe está em `pending`, “Pedido enviado” depois de um POST aceito, “Falhou” se o webhook recusar ou estourar o tempo, e o link “Pasta no Drive” quando o bot marcar `done` com `result_url`.
 
 ### PATCH /api/offer-actions/:id
 
