@@ -482,6 +482,19 @@ curl -sS -X PATCH "$APP_URL/api/offer-actions/8d2c1c3e-1b4a-4f0e-9c2a-6b7d8e9f0a
 }
 ```
 
+## Pedidos do CopyScale
+
+O CopyScale (remessas de anúncios) pede referência ao Swipe disparando a tarefa agendada "Swipe · pedido do CopyScale" com um texto curto. Cada pedido vira uma linha em `public.offer_actions` com `requested_by = 'copyscale'` e termina em `done` ou `failed` + `error`. O CopyScale lê o resultado direto nessa tabela.
+
+| Texto do disparo | `action` | `offer_id` | `result_url` no fim |
+|---|---|---|---|
+| `minerar_nicho <nicho> \| idiomas: <EN, ES...> \| minimo: <n> \| obs: <texto>` | `minerar_nicho` | `null` (o pedido ainda não tem oferta) | `https://painel.fiara.com.br/?nicho=<Nicho>`; `payload.offers` lista os slugs publicados |
+| `baixar_top_ads <slug> \| quantos: <5 ou 10>` | `baixar_top_ads` | a oferta | pasta de top ads no Drive (`<slug>-<n>.mp4`) |
+| `dissecar <slug>` | `dissecar` | a oferta | link do Doc da dissecação |
+| `varredura <slug>` | `varredura_idiomas` | a oferta | link da oferta no painel |
+
+`minerar_nicho` é a única ação sem `offer_id` (constraint `offer_actions_offer_required`). O `payload` guarda o pedido como chegou (`nicho`, `idiomas`, `minimo`, `obs`, `quantos`) e, no fim, `offers` (slugs publicados). O painel não mostra essas linhas em nenhuma tela.
+
 ## Erros
 
 | HTTP | `error` | Quando |

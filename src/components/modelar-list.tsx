@@ -24,7 +24,7 @@ export function ModelarList({
   return (
     <ul className="grid gap-3">
       {items.map((row) => {
-        const offer = offers[row.offer_id];
+        const offer = row.offer_id ? offers[row.offer_id] : undefined;
         return (
           <li key={row.id} className="grid gap-2 rounded-md border border-line bg-panel p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
