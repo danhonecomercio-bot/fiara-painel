@@ -60,7 +60,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const { id } = await context.params;
   const action = await getActionStore().get(id);
   if (!action) return json({ error: "nao_encontrada", message: "Não há pedido com esse id." }, 404);
-  const offer = await getOfferById(action.offer_id);
+  const offer = action.offer_id ? await getOfferById(action.offer_id) : null;
   return json({ ok: true, action, offer });
 }
 

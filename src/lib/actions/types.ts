@@ -1,4 +1,11 @@
-export const OFFER_ACTIONS = ["baixar_top_ads", "modelar", "dissecar", "varredura_idiomas"] as const;
+export const OFFER_ACTIONS = [
+  "baixar_top_ads",
+  "modelar",
+  "dissecar",
+  "varredura_idiomas",
+  /** Pedido do CopyScale sem oferta cadastrada (offer_id null). */
+  "minerar_nicho",
+] as const;
 export const BUTTON_ACTIONS = ["baixar_top_ads", "modelar", "varredura_idiomas"] as const;
 export const OFFER_ACTION_STATUSES = ["pending", "sent", "in_progress", "waiting_ok", "done", "failed"] as const;
 
@@ -7,7 +14,8 @@ export type OfferActionStatus = (typeof OFFER_ACTION_STATUSES)[number];
 
 export type OfferAction = {
   id: string;
-  offer_id: string;
+  /** null só em minerar_nicho (pedido do CopyScale ainda sem oferta). */
+  offer_id: string | null;
   action: OfferActionName;
   status: OfferActionStatus;
   requested_by: string;

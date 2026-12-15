@@ -15,7 +15,7 @@ export async function listModelar(limit = 300): Promise<OfferAction[]> {
 export async function latestModelarByOffer(): Promise<Record<string, OfferAction>> {
   const latest: Record<string, OfferAction> = {};
   for (const row of await listModelar(1000)) {
-    if (!latest[row.offer_id]) latest[row.offer_id] = row;
+    if (row.offer_id && !latest[row.offer_id]) latest[row.offer_id] = row;
   }
   return latest;
 }

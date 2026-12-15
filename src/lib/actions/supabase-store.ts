@@ -10,7 +10,7 @@ function asAction(row: unknown): OfferAction {
   const record = row as Record<string, unknown>;
   return {
     id: String(record.id),
-    offer_id: String(record.offer_id),
+    offer_id: record.offer_id == null ? null : String(record.offer_id),
     action: record.action as OfferActionName,
     status: record.status as OfferActionStatus,
     requested_by: String(record.requested_by ?? ""),
