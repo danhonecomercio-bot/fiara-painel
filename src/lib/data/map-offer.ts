@@ -202,12 +202,17 @@ function asModelingCheck(value: unknown) {
           key: asString(row.key),
           name: asString(row.name),
           available: row.available === true,
-          why: asString(row.why),
-          suggestion: asString(row.suggestion),
+          why: asTextOrEmpty(row.why),
+          suggestion: asTextOrEmpty(row.suggestion),
         };
       })
     : [];
   return { checked_at: record.checked_at, summary: asString(record.summary), techniques };
+}
+
+// Texto livre do Dissecador: vazio não pode derrubar a lista inteira.
+function asTextOrEmpty(value: unknown) {
+  return typeof value === "string" ? value : "";
 }
 
 function asScore(value: unknown) {
