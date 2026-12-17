@@ -46,7 +46,9 @@ export function OfferList({ offers, modelar = {} }: { offers: OfferCard[]; model
                   />
                 </td>
                 <td className="px-3 py-2.5">{offer.niche ?? "—"}</td>
-                <td className="px-3 py-2.5">{offer.language_country ?? "—"}</td>
+                <td className="max-w-[16rem] px-3 py-2.5">
+                  <ClampText text={offer.language_country} />
+                </td>
                 <td className="px-3 py-2.5 whitespace-nowrap">{formatFunnel(offer.funnel_model) ?? "—"}</td>
                 <td className="w-px px-2 py-2.5">
                   <TicketCell value={offer.front_ticket} />
@@ -89,7 +91,9 @@ function OfferCardView({ offer, modelar }: { offer: OfferCard; modelar: OfferAct
       />
       <ul className="grid gap-0.5 text-sm text-muted">
         <li>{offer.niche ?? "Nicho não informado"}</li>
-        <li>{offer.language_country ?? "Idioma não informado"}</li>
+        <li>
+          <ClampText text={offer.language_country} empty="Idioma não informado" />
+        </li>
         <li>{formatFunnel(offer.funnel_model) ?? "Funil não informado"}</li>
         <li>
           TM <TicketCell value={offer.front_ticket} />
@@ -99,6 +103,16 @@ function OfferCardView({ offer, modelar }: { offer: OfferCard; modelar: OfferAct
         {offer.last_captured_at ? formatListUpdated(offer.last_captured_at) : "—"}
       </p>
     </Link>
+  );
+}
+
+// Título e idioma/país cabem em no máximo 3 linhas; o texto inteiro fica no tooltip e na página da oferta.
+function ClampText({ text, empty = "—" }: { text: string | null; empty?: string }) {
+  if (!text) return <span>{empty}</span>;
+  return (
+    <span title={text} className="line-clamp-3">
+      {text}
+    </span>
   );
 }
 
@@ -122,7 +136,9 @@ function OfferTitle({
   modelar?: OfferAction | null;
 }) {
   const title = (
-    <span className="font-display text-lg leading-6 text-gold">{offer.title}</span>
+    <span title={offer.title} className="line-clamp-3 font-display text-lg leading-6 text-gold">
+      {offer.title}
+    </span>
   );
 
   return (

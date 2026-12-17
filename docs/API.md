@@ -224,6 +224,19 @@ curl -sS -X DELETE "$APP_URL/api/offers/protocolo-queima-21" \
 }
 ```
 
+## PUT /api/offers/:slug/checkout-print
+
+Print da tela do checkout, pra quando o Swipe não acha uma URL que leve direto pro checkout (quiz que não muda a URL, paywall no fim do funil). O corpo é a própria imagem, sem JSON:
+
+```bash
+curl -X PUT https://painel.fiara.com.br/api/offers/dr-kegel-plan/checkout-print \
+  -H "Authorization: Bearer $BOT_API_KEY" \
+  -H "Content-Type: image/jpeg" \
+  --data-binary @checkout.jpg
+```
+
+Aceita `image/png`, `image/jpeg` e `image/webp`, até 4 MB. O painel sobe a imagem no bucket público `swipe-prints` do Supabase (`<slug>/checkout-<timestamp>.<ext>`), grava a URL em `checkout_print_url` e mostra o print no campo Checkout da oferta, junto com o link quando houver os dois. Resposta: `{ "ok": true, "checkout_print_url": "https://..." }`. `checkout_print_url` também aceita uma URL qualquer no `POST` e no `PATCH`, e `null` apaga.
+
 ## GET /api/offers
 
 ```bash

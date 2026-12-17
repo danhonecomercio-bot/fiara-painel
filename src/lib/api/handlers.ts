@@ -100,6 +100,7 @@ export function toOfferJson(offer: OfferDetail) {
     running_since: offer.running_since,
     destination_urls: offer.destination_urls,
     checkout_url: offer.checkout_url,
+    checkout_print_url: offer.checkout_print_url,
     order_bumps: offer.order_bumps,
     upsells: offer.upsells,
     modeling_notes: offer.modeling_notes,
@@ -426,4 +427,62 @@ function readBound(value: string | null, fallback: number, min: number, max: num
     return { ok: false as const, message: `O valor precisa estar entre ${min} e ${max}.` };
   }
   return { ok: true as const, value: parsed };
+}
+
+const PRINT_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+const MAX_PRINT = 4_000_000;
+
+export type PrintUploader = (path: string, bytes: Uint8Array, contentType: string) => Promise<string>;
+
+// Print da tela do checkout quando o robô não acha uma URL que leve direto pro checkout.
+// Corpo: os bytes da imagem (PNG, JPEG ou WebP, até 4 MB), com o Content-Type certo.
+export async function putCheckoutPrint(
+  request: Request,
+  slug: string,
+  repo: OfferRepository,
+  apiKey: string | undefined,
+  upload: PrintUploader,
+) {
+  const denied = authorize(request, apiKey);
+  if (denied) return denied;
+
+  const contentType = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const ext = PRINT_TYPES[contentType];
+  if (!ext) {
+    return json(
+      { error: "payload_invalido", message: "Mande a imagem com Content-Type image/png, image/jpeg ou image/webp." },
+      400,
+    );
+  }
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.length === 0) {
+    return json({ error: "payload_invalido", message: "A imagem veio vazia." }, 400);
+  }
+  if (bytes.length > MAX_PRINT) {
+    return json({ error: "payload_grande", message: "A imagem passa de 4 MB. Mande em JPEG." }, 413);
+  }
+
+  const cleanSlug = decodeURIComponent(slug);
+  try {
+    const path = `${cleanSlug}/checkout-${Date.now()}.${ext}`;
+    const url = await upload(path, bytes, contentType);
+    const updated = await repo.patchOffer(cleanSlug, { checkout_print_url: url });
+    if (!updated) {
+      return json({ error: "nao_encontrada", message: "Não há oferta com esse slug." }, 404);
+    }
+    return json({ ok: true, checkout_print_url: url });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Falha ao gravar o print.";
+    if (/checkout_print_url/.test(message)) {
+      return json(
+        { error: "nao_configurado", message: "A coluna checkout_print_url ainda não existe. Rode a migração nova." },
+        503,
+      );
+    }
+    return json({ error: "falha_interna", message }, 500);
+  }
 }

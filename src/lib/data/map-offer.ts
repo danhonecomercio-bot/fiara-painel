@@ -32,6 +32,7 @@ export function mapOfferRow(row: unknown): OfferDetail {
     running_since: asNullableString(record.running_since)?.slice(0, 10) ?? null,
     destination_urls: asStringArray(record.destination_urls),
     checkout_url: asNullableString(record.checkout_url),
+    checkout_print_url: asNullableString(record.checkout_print_url),
     order_bumps: asObjectArray(record.order_bumps),
     upsells: asObjectArray(record.upsells),
     modeling_notes: asNullableString(record.modeling_notes),

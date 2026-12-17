@@ -102,7 +102,25 @@ export function OfferDetailView({
             />
           </Field>
           <Field label="Checkout">
-            {offer.checkout_url ? <ExternalLink href={offer.checkout_url} /> : "—"}
+            {offer.checkout_url ? <ExternalLink href={offer.checkout_url} /> : null}
+            {offer.checkout_print_url ? (
+              <a
+                href={offer.checkout_print_url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-2 block w-full max-w-md"
+                title="Abrir o print do checkout em tamanho real"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={offer.checkout_print_url}
+                  alt="Print da tela do checkout"
+                  loading="lazy"
+                  className="w-full rounded-md border border-line"
+                />
+              </a>
+            ) : null}
+            {!offer.checkout_url && !offer.checkout_print_url ? "—" : null}
           </Field>
           <Field label="Order bumps">
             {offer.order_bumps.length === 0 ? (
