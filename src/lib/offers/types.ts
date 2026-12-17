@@ -39,6 +39,7 @@ export type OfferDetail = {
   running_since: string | null;
   destination_urls: string[];
   checkout_url: string | null;
+  checkout_print_url: string | null;
   order_bumps: OrderBump[];
   upsells: Upsell[];
   modeling_notes: string | null;

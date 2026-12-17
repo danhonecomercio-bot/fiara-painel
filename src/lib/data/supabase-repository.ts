@@ -19,6 +19,7 @@ const OFFER_COLUMNS = [
   "running_since",
   "destination_urls",
   "checkout_url",
+  "checkout_print_url",
   "order_bumps",
   "upsells",
   "modeling_notes",
@@ -31,7 +32,7 @@ const OFFER_COLUMNS = [
 const OFFER_SELECT = `
   id, slug, title, niche, language_country, opportunity, opportunity_score, score_breakdown, opportunity_notes, google_library_url,
   expert, promise, front_ticket, funnel_model, running_since,
-  destination_urls, checkout_url, order_bumps, upsells, modeling_notes, language_scan, modeling_check,
+  destination_urls, checkout_url, checkout_print_url, order_bumps, upsells, modeling_notes, language_scan, modeling_check,
   raw, status, created_at, updated_at,
   offer_libraries (page_name, library_url, active_ads),
   offer_snapshots (captured_at, total_active_ads, per_library)
@@ -43,6 +44,7 @@ const OPTIONAL_COLUMNS = [
   "language_scan",
   "opportunity_score",
   "google_library_url",
+  "checkout_print_url",
 ];
 
 function selectWithoutMissing() {

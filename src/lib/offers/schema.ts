@@ -240,6 +240,15 @@ const offerFields = {
     .nullable()
     .optional()
     .transform((value) => (value ? stripTracking(value) : value)),
+  checkout_print_url: z
+    .string()
+    .trim()
+    .max(2000)
+    .nullable()
+    .optional()
+    .refine((value) => value == null || value === "" || isHttpUrl(value), {
+      message: "checkout_print_url precisa ser uma URL http(s).",
+    }),
   order_bumps: z.array(orderBumpSchema).max(20).optional(),
   upsells: z.array(upsellSchema).max(20).optional(),
   modeling_notes: optionalText(8000),

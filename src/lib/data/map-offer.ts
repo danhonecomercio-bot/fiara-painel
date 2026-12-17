@@ -32,6 +32,7 @@ export function mapOfferRow(row: unknown): OfferDetail {
     running_since: asNullableString(record.running_since)?.slice(0, 10) ?? null,
     destination_urls: asStringArray(record.destination_urls),
     checkout_url: asNullableString(record.checkout_url),
+    checkout_print_url: asNullableString(record.checkout_print_url),
     order_bumps: asObjectArray(record.order_bumps),
     upsells: asObjectArray(record.upsells),
     modeling_notes: asNullableString(record.modeling_notes),
@@ -201,12 +202,17 @@ function asModelingCheck(value: unknown) {
           key: asString(row.key),
           name: asString(row.name),
           available: row.available === true,
-          why: asString(row.why),
-          suggestion: asString(row.suggestion),
+          why: asTextOrEmpty(row.why),
+          suggestion: asTextOrEmpty(row.suggestion),
         };
       })
     : [];
   return { checked_at: record.checked_at, summary: asString(record.summary), techniques };
+}
+
+// Texto livre do Dissecador: vazio não pode derrubar a lista inteira.
+function asTextOrEmpty(value: unknown) {
+  return typeof value === "string" ? value : "";
 }
 
 function asScore(value: unknown) {
