@@ -26,6 +26,7 @@ function offer(): OfferDetail {
     running_since: null,
     destination_urls: [],
     checkout_url: null,
+    checkout_print_url: null,
     order_bumps: [],
     upsells: [],
     modeling_notes: null,

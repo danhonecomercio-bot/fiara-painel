@@ -4,7 +4,7 @@ import { MemoryOfferRepository } from "../data/memory-repository";
 import { seedExampleOffers } from "../offers/examples";
 import { adsReadout, formatUpdated, heatPrefix } from "../offers/format";
 import { offerPatchSchema } from "../offers/schema";
-import { deleteOfferBySlug, getOffers, patchOfferBySlug, postOffers } from "./handlers";
+import { deleteOfferBySlug, getOffers, patchOfferBySlug, postOffers, putCheckoutPrint } from "./handlers";
 
 const KEY = "test-bot-key";
 
@@ -342,5 +342,52 @@ describe("API dos bots", () => {
     );
     assert.equal(formatUpdated(reconquista.last_captured_at ?? ""), "atualizado em 15/11 - 22h");
     assert.equal(queima.is_example, true);
+  });
+});
+
+describe("PUT /api/offers/:slug/checkout-print", () => {
+  function printRequest(body: Uint8Array, type = "image/jpeg", key = KEY) {
+    return request("https://painel.fiara.com.br/api/offers/x/checkout-print", {
+      method: "PUT",
+      headers: { authorization: `Bearer ${key}`, "content-type": type },
+      body: new Blob([body as BlobPart]),
+    });
+  }
+
+  it("sobe o print e grava checkout_print_url na oferta", async () => {
+    const repo = new MemoryOfferRepository();
+    await postOffers(
+      authorized({
+        slug: "com-print",
+        title: "Com print",
+        libraries: [{ page_name: "P", library_url: "https://www.facebook.com/ads/library/?id=1", active_ads: 70 }],
+      }),
+      repo,
+      KEY,
+    );
+    const uploads: string[] = [];
+    const response = await putCheckoutPrint(
+      printRequest(new Uint8Array([1, 2, 3])),
+      "com-print",
+      repo,
+      KEY,
+      async (path) => {
+        uploads.push(path);
+        return `https://cdn.exemplo/${path}`;
+      },
+    );
+    assert.equal(response.status, 200);
+    assert.match(uploads[0], /^com-print\/checkout-\d+\.jpg$/);
+    const [offer] = (await repo.listOffers({ limit: 10, offset: 0 })).filter((o) => o.slug === "com-print");
+    assert.equal(offer.checkout_print_url, `https://cdn.exemplo/${uploads[0]}`);
+  });
+
+  it("recusa tipo que não é imagem e chave errada", async () => {
+    const repo = new MemoryOfferRepository();
+    const upload = async () => "https://cdn.exemplo/x";
+    const wrongType = await putCheckoutPrint(printRequest(new Uint8Array([1]), "text/plain"), "x", repo, KEY, upload);
+    assert.equal(wrongType.status, 400);
+    const wrongKey = await putCheckoutPrint(printRequest(new Uint8Array([1]), "image/png", "errada"), "x", repo, KEY, upload);
+    assert.equal(wrongKey.status, 401);
   });
 });
