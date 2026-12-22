@@ -79,10 +79,11 @@ export function formatScore(score: number) {
   });
 }
 
-export function formatTicketCompact(value: string | null | undefined) {
+/** Primeiro preço do texto do ticket. É o mesmo valor que aparece na coluna TM. */
+export function parseTicket(value: string | null | undefined) {
   const text = value?.trim();
   if (!text) return null;
-  const match = text.match(/(R\$|MX\$|US\$|€)\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:([,.])(\d{1,2}))?/);
+  const match = text.match(/(AR\$|MX\$|US\$|R\$|€)\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:([,.])(\d{1,2}))?/);
   if (!match) return null;
   const currency = match[1];
   const whole = match[2] ?? "";
@@ -92,11 +93,32 @@ export function formatTicketCompact(value: string | null | undefined) {
     ? Number(`${whole.replace(/\./g, "")}.${fraction || "0"}`)
     : Number(whole.replace(/\./g, ""));
   if (!Number.isFinite(digits)) return null;
-  const formatted = digits.toLocaleString("pt-BR", {
+  return { currency, amount: digits };
+}
+
+export function formatTicketCompact(value: string | null | undefined) {
+  const ticket = parseTicket(value);
+  if (!ticket) return null;
+  const formatted = ticket.amount.toLocaleString("pt-BR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${currency} ${formatted}`;
+  return `${ticket.currency} ${formatted}`;
+}
+
+// Câmbio aproximado de 22/12/2026. Só serve para ordenar tickets de moedas diferentes, nunca aparece na tela.
+const BRL_RATE: Record<string, number> = {
+  R$: 1,
+  US$: 5.67,
+  "€": 6.07,
+  MX$: 0.284,
+  AR$: 0.0035,
+};
+
+export function ticketInBrl(value: string | null | undefined) {
+  const ticket = parseTicket(value);
+  if (!ticket) return null;
+  return ticket.amount * (BRL_RATE[ticket.currency] ?? 1);
 }
 
 export function formatScanStamp(input: string | Date) {

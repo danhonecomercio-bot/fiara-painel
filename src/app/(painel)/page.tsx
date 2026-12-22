@@ -59,10 +59,20 @@ export default async function OfertasPage({
           <p className="mt-2 text-sm text-muted">Limpe a busca ou escolha outro nicho.</p>
         </div>
       ) : (
-        <OfferList offers={offers} modelar={modelar} />
+        <OfferList offers={offers} modelar={modelar} ordem={filters.ordem} query={toQuery(params)} />
       )}
     </div>
   );
+}
+
+function toQuery(params: Record<string, string | string[] | undefined>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    for (const item of [value].flat()) {
+      if (item !== undefined) query.append(key, item);
+    }
+  }
+  return query.toString();
 }
 
 function unique(values: string[]) {

@@ -1,3 +1,4 @@
+import { formatFunnel, ticketInBrl } from "./format";
 import type { ModelingCheck } from "./schema";
 import type { OfferCard } from "./types";
 
@@ -23,13 +24,62 @@ export function scoreFilterLabel(value: ScoreFilter) {
   return value.replace(".", ",");
 }
 
+/** Cada coluna clicável tem a ordem do primeiro clique e a invertida do segundo. O terceiro volta ao padrão. */
+export const COLUMN_SORTS = {
+  anuncios: { first: "anuncios", second: "anuncios_asc" },
+  nicho: { first: "nicho", second: "nicho_desc" },
+  funil: { first: "funil", second: "funil_desc" },
+  ticket: { first: "ticket", second: "ticket_asc" },
+  oportunidade: { first: "oportunidade", second: "oportunidade_asc" },
+} as const;
+
+export type SortColumn = keyof typeof COLUMN_SORTS;
+
+export const ORDEM_LABELS = {
+  anuncios: "Mais anúncios",
+  anuncios_asc: "Menos anúncios",
+  crescimento: "Maior crescimento",
+  recentes: "Mais recentes",
+  nicho: "Nicho (A a Z)",
+  nicho_desc: "Nicho (Z a A)",
+  funil: "Funil (A a Z)",
+  funil_desc: "Funil (Z a A)",
+  ticket: "Maior ticket",
+  ticket_asc: "Menor ticket",
+  oportunidade: "Oportunidades primeiro",
+  oportunidade_asc: "Oportunidades por último",
+} as const;
+
+export type Ordem = keyof typeof ORDEM_LABELS;
+
+export const DEFAULT_ORDEM: Ordem = "anuncios";
+
+export function parseOrdem(value: string | null | undefined): Ordem {
+  return value && Object.hasOwn(ORDEM_LABELS, value) ? (value as Ordem) : DEFAULT_ORDEM;
+}
+
+export function nextOrdem(column: SortColumn, current: Ordem): Ordem {
+  const { first, second } = COLUMN_SORTS[column];
+  if (current === first) return second;
+  if (current === second) return DEFAULT_ORDEM;
+  return first;
+}
+
+export function sortDirection(column: SortColumn, current: Ordem): "ascending" | "descending" | null {
+  const { first, second } = COLUMN_SORTS[column];
+  if (current !== first && current !== second) return null;
+  if (current.endsWith("_asc")) return "ascending";
+  if (current.endsWith("_desc")) return "descending";
+  return column === "nicho" || column === "funil" ? "ascending" : "descending";
+}
+
 export type OfferFilters = {
   q: string;
   nicho: string[];
   idioma: string[];
   oportunidade: ScoreFilter[];
   soOportunidades: boolean;
-  ordem: "anuncios" | "crescimento" | "recentes";
+  ordem: Ordem;
 };
 
 export function isModelingOpportunity(check: ModelingCheck | null | undefined) {
@@ -44,7 +94,6 @@ export function parseFilters(params: {
   so_oportunidades?: string | string[];
   ordem?: string | string[];
 }): OfferFilters {
-  const ordem = first(params.ordem);
   return {
     q: first(params.q) ?? "",
     nicho: many(params.nicho),
@@ -53,10 +102,7 @@ export function parseFilters(params: {
       .map((value) => value.replace(",", "."))
       .filter(isScoreFilter),
     soOportunidades: first(params.so_oportunidades) === "1",
-    ordem:
-      ordem === "crescimento" || ordem === "recentes" || ordem === "anuncios"
-        ? ordem
-        : "anuncios",
+    ordem: parseOrdem(first(params.ordem)),
   };
 }
 
@@ -92,18 +138,61 @@ export function filterAndSort(cards: OfferCard[], filters: OfferFilters) {
   return sorted;
 }
 
-function compareCards(a: OfferCard, b: OfferCard, ordem: OfferFilters["ordem"]) {
-  if (ordem === "crescimento") {
-    const delta = growth(b) - growth(a);
-    if (delta !== 0) return delta;
-  } else if (ordem === "recentes") {
-    const time = timestamp(b.last_captured_at) - timestamp(a.last_captured_at);
-    if (time !== 0) return time;
-  } else {
-    const ads = (b.total_active_ads ?? -1) - (a.total_active_ads ?? -1);
-    if (ads !== 0) return ads;
+// Empate dentro da ordem escolhida (mesmo nicho, mesmo funil...) sempre cai em mais anúncios primeiro.
+function compareCards(a: OfferCard, b: OfferCard, ordem: Ordem) {
+  return (
+    compareBy(a, b, ordem) ||
+    (b.total_active_ads ?? -1) - (a.total_active_ads ?? -1) ||
+    a.title.localeCompare(b.title, "pt-BR")
+  );
+}
+
+function compareBy(a: OfferCard, b: OfferCard, ordem: Ordem): number {
+  switch (ordem) {
+    case "crescimento": {
+      const left = growth(a);
+      const right = growth(b);
+      return left === right ? 0 : right - left;
+    }
+    case "recentes":
+      return timestamp(b.last_captured_at) - timestamp(a.last_captured_at);
+    case "anuncios":
+    case "anuncios_asc":
+      return compareValues(a.total_active_ads, b.total_active_ads, ordem === "anuncios");
+    case "nicho":
+    case "nicho_desc":
+      return compareValues(a.niche, b.niche, ordem === "nicho_desc");
+    case "funil":
+    case "funil_desc":
+      return compareValues(
+        formatFunnel(a.funnel_model),
+        formatFunnel(b.funnel_model),
+        ordem === "funil_desc",
+      );
+    case "ticket":
+    case "ticket_asc":
+      return compareValues(ticketInBrl(a.front_ticket), ticketInBrl(b.front_ticket), ordem === "ticket");
+    case "oportunidade":
+    case "oportunidade_asc": {
+      const descending = ordem === "oportunidade";
+      return (
+        compareValues(Number(a.modeling_opportunity), Number(b.modeling_opportunity), descending) ||
+        compareValues(a.opportunity_score, b.opportunity_score, descending)
+      );
+    }
   }
-  return a.title.localeCompare(b.title, "pt-BR");
+}
+
+/** Sem valor vai sempre para o fim, nas duas direções. */
+function compareValues<T extends string | number>(a: T | null, b: T | null, descending: boolean) {
+  const emptyA = a == null || a === "";
+  const emptyB = b == null || b === "";
+  if (emptyA || emptyB) return Number(emptyA) - Number(emptyB);
+  const result =
+    typeof a === "string" && typeof b === "string"
+      ? a.localeCompare(b, "pt-BR", { sensitivity: "base" })
+      : Number(a) - Number(b);
+  return descending ? -result : result;
 }
 
 function growth(card: OfferCard) {
