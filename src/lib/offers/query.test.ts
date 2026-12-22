@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { filterAndSort, isModelingOpportunity, parseFilters } from "./query";
+import { filterAndSort, isModelingOpportunity, nextOrdem, parseFilters, sortDirection } from "./query";
 import type { OfferCard } from "./types";
 
 function card(partial: Partial<OfferCard> & Pick<OfferCard, "slug" | "title">): OfferCard {
@@ -91,6 +91,53 @@ describe("filtros", () => {
       filterAndSort(cards, parseFilters({ ordem: "recentes" })).map((item) => item.slug),
       ["a", "b", "c"],
     );
+  });
+
+  describe("clique na coluna", () => {
+    const list = [
+      card({ slug: "vazia", title: "Vazia", total_active_ads: 900 }),
+      card({ slug: "pet", title: "Pet", niche: "Pets", funnel_model: "VSL", front_ticket: "AR$ 16.990", opportunity_score: 5, total_active_ads: 70 }),
+      card({ slug: "esp1", title: "Esp 1", niche: "Espiritualidade", funnel_model: "LP", front_ticket: "R$ 67,00", opportunity_score: 2, total_active_ads: 80 }),
+      card({ slug: "bel", title: "Bel", niche: "Beleza", funnel_model: "Quiz+LP", front_ticket: "US$ 27,00", opportunity_score: 4, modeling_opportunity: true, total_active_ads: 60 }),
+      card({ slug: "esp2", title: "Esp 2", niche: "Espiritualidade", funnel_model: "LP", front_ticket: "R$ 9,99", opportunity_score: 3, total_active_ads: 300 }),
+    ];
+    const order = (ordem?: string) =>
+      filterAndSort(list, parseFilters({ ordem })).map((item) => item.slug);
+
+    it("sem ordem, ou com ordem desconhecida, fica por anúncios", () => {
+      const padrao = ["vazia", "esp2", "esp1", "pet", "bel"];
+      assert.deepEqual(order(), padrao);
+      assert.deepEqual(order("toString"), padrao);
+      assert.deepEqual(order("anuncios_asc"), [...padrao].reverse());
+    });
+
+    it("junta nicho e funil, com mais anúncios primeiro no grupo e vazio no fim", () => {
+      assert.deepEqual(order("nicho"), ["bel", "esp2", "esp1", "pet", "vazia"]);
+      assert.deepEqual(order("nicho_desc"), ["pet", "esp2", "esp1", "bel", "vazia"]);
+      assert.deepEqual(order("funil"), ["esp2", "esp1", "bel", "pet", "vazia"]);
+      assert.deepEqual(order("funil_desc"), ["pet", "bel", "esp2", "esp1", "vazia"]);
+    });
+
+    it("compara ticket de moedas diferentes e deixa sem preço no fim", () => {
+      assert.deepEqual(order("ticket"), ["bel", "esp1", "pet", "esp2", "vazia"]);
+      assert.deepEqual(order("ticket_asc"), ["esp2", "pet", "esp1", "bel", "vazia"]);
+    });
+
+    it("põe o selo Oportunidade antes e depois segue a nota", () => {
+      assert.deepEqual(order("oportunidade"), ["bel", "pet", "esp2", "esp1", "vazia"]);
+      assert.deepEqual(order("oportunidade_asc"), ["esp1", "esp2", "pet", "vazia", "bel"]);
+    });
+
+    it("alterna ordem, inversa e padrão", () => {
+      assert.equal(nextOrdem("nicho", "anuncios"), "nicho");
+      assert.equal(nextOrdem("nicho", "nicho"), "nicho_desc");
+      assert.equal(nextOrdem("nicho", "nicho_desc"), "anuncios");
+      assert.equal(nextOrdem("anuncios", "anuncios"), "anuncios_asc");
+      assert.equal(nextOrdem("anuncios", "anuncios_asc"), "anuncios");
+      assert.equal(sortDirection("nicho", "nicho"), "ascending");
+      assert.equal(sortDirection("ticket", "ticket"), "descending");
+      assert.equal(sortDirection("anuncios", "crescimento"), null);
+    });
   });
 
   it("aceita nota 4,5 no filtro e na oportunidade", () => {

@@ -4,7 +4,25 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SCORE_FILTERS, scoreFilterLabel, type ScoreFilter } from "@/lib/offers/query";
+import {
+  DEFAULT_ORDEM,
+  ORDEM_LABELS,
+  parseOrdem,
+  SCORE_FILTERS,
+  scoreFilterLabel,
+  type Ordem,
+  type ScoreFilter,
+} from "@/lib/offers/query";
+
+const ORDEM_OPTIONS: Ordem[] = [
+  "anuncios",
+  "crescimento",
+  "recentes",
+  "nicho",
+  "funil",
+  "ticket",
+  "oportunidade",
+];
 
 const SCORE_LABEL = Object.fromEntries(
   SCORE_FILTERS.map((value) => [value, scoreFilterLabel(value)]),
@@ -23,7 +41,9 @@ export function OfferFilters({
   const selectedIdioma = searchParams.getAll("idioma");
   const selectedOportunidade = searchParams.getAll("oportunidade");
   const soOportunidades = searchParams.get("so_oportunidades") === "1";
-  const ordem = searchParams.get("ordem") ?? "anuncios";
+  const ordem = parseOrdem(searchParams.get("ordem"));
+  // A ordem invertida vem do clique na coluna: só entra na lista enquanto está ativa.
+  const ordemOptions = ORDEM_OPTIONS.includes(ordem) ? ORDEM_OPTIONS : [...ORDEM_OPTIONS, ordem];
   const q = searchParams.get("q") ?? "";
   const active =
     selectedNicho.length +
@@ -47,7 +67,7 @@ export function OfferFilters({
 
   function setOrdem(value: string) {
     const next = new URLSearchParams(searchParams.toString());
-    if (value === "anuncios") next.delete("ordem");
+    if (value === DEFAULT_ORDEM) next.delete("ordem");
     else next.set("ordem", value);
     push(next);
   }
@@ -113,9 +133,11 @@ export function OfferFilters({
             onChange={(event) => setOrdem(event.target.value)}
             className="h-9 rounded-md border border-line bg-panel px-2 text-sm font-semibold normal-case tracking-normal text-white"
           >
-            <option value="anuncios">Mais anúncios</option>
-            <option value="crescimento">Maior crescimento</option>
-            <option value="recentes">Mais recentes</option>
+            {ordemOptions.map((value) => (
+              <option key={value} value={value}>
+                {ORDEM_LABELS[value]}
+              </option>
+            ))}
           </select>
         </label>
         {active ? (

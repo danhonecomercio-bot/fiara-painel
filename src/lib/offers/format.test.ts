@@ -46,6 +46,7 @@ describe("leitura de anúncios", () => {
     assert.equal(formatTicketCompact("R$ 47 à vista ou 12x R$ 4,91"), "R$ 47,00");
     assert.equal(formatTicketCompact("R$ 27,5"), "R$ 27,50");
     assert.equal(formatTicketCompact("sem preço"), null);
+    assert.equal(formatTicketCompact("AR$ 16.990 pagamento único"), "AR$ 16.990,00");
     assert.equal(formatScore(3.5), "3,5");
     assert.equal(formatScore(4), "4");
     assert.equal(isHalfStepScore(4.5), true);

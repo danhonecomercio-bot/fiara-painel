@@ -4,11 +4,32 @@ import { ModelarChip } from "@/components/modelar-status";
 import type { OfferAction } from "@/lib/actions/types";
 import { OportunidadeMark, OpportunityBadge } from "@/components/opportunity-badge";
 import { formatFunnel, formatListUpdated, formatTicketCompact } from "@/lib/offers/format";
+import {
+  DEFAULT_ORDEM,
+  nextOrdem,
+  ORDEM_LABELS,
+  sortDirection,
+  type Ordem,
+  type SortColumn,
+} from "@/lib/offers/query";
 import type { OfferCard } from "@/lib/offers/types";
+import { cn } from "@/lib/utils";
 
 type ModelarMap = Record<string, OfferAction>;
 
-export function OfferList({ offers, modelar = {} }: { offers: OfferCard[]; modelar?: ModelarMap }) {
+export function OfferList({
+  offers,
+  modelar = {},
+  ordem,
+  query,
+}: {
+  offers: OfferCard[];
+  modelar?: ModelarMap;
+  ordem: Ordem;
+  /** Query string atual, para o clique na coluna manter busca e filtros. */
+  query: string;
+}) {
+  const sort = { ordem, query };
   return (
     <>
       <ul className="grid gap-3 md:hidden">
@@ -23,12 +44,12 @@ export function OfferList({ offers, modelar = {} }: { offers: OfferCard[]; model
           <thead className="bg-panel text-left text-xs uppercase tracking-wide text-gold">
             <tr>
               <th className="px-3 py-2 font-semibold">Oferta</th>
-              <th className="px-3 py-2 font-semibold">Anúncios</th>
-              <th className="px-3 py-2 font-semibold">Nicho</th>
+              <SortableHeader column="anuncios" label="Anúncios" {...sort} />
+              <SortableHeader column="nicho" label="Nicho" {...sort} />
               <th className="px-3 py-2 font-semibold">Idioma/país</th>
-              <th className="px-3 py-2 font-semibold">Funil</th>
-              <th className="w-px px-2 py-2 font-semibold">TM</th>
-              <th className="px-3 py-2 font-semibold">Oportunidade</th>
+              <SortableHeader column="funil" label="Funil" {...sort} />
+              <SortableHeader column="ticket" label="TM" className="w-px px-2" {...sort} />
+              <SortableHeader column="oportunidade" label="Oportunidade" {...sort} />
               <th className="w-px px-2 py-2 font-semibold">Atualizado</th>
             </tr>
           </thead>
@@ -68,6 +89,46 @@ export function OfferList({ offers, modelar = {} }: { offers: OfferCard[]; model
         </table>
       </div>
     </>
+  );
+}
+
+function SortableHeader({
+  column,
+  label,
+  ordem,
+  query,
+  className,
+}: {
+  column: SortColumn;
+  label: string;
+  ordem: Ordem;
+  query: string;
+  className?: string;
+}) {
+  const direction = sortDirection(column, ordem);
+  const next = nextOrdem(column, ordem);
+  const params = new URLSearchParams(query);
+  if (next === DEFAULT_ORDEM) params.delete("ordem");
+  else params.set("ordem", next);
+  const search = params.toString();
+  return (
+    <th aria-sort={direction ?? undefined} className={cn("px-3 py-2 font-semibold", className)}>
+      <Link
+        href={search ? `/?${search}` : "/"}
+        scroll={false}
+        prefetch={false}
+        title={`Ordenar: ${ORDEM_LABELS[next]}`}
+        className="group inline-flex items-center gap-1 whitespace-nowrap hover:text-white"
+      >
+        {label}
+        <span
+          aria-hidden="true"
+          className={cn("text-[10px]", !direction && "opacity-40 group-hover:opacity-100")}
+        >
+          {direction === "ascending" ? "▲" : direction === "descending" ? "▼" : "↕"}
+        </span>
+      </Link>
+    </th>
   );
 }
 
