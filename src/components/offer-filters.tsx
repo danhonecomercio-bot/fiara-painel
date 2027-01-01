@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { nicheParents } from "@/lib/offers/niches";
 import {
   DEFAULT_ORDEM,
   ORDEM_LABELS,
@@ -105,6 +106,7 @@ export function OfferFilters({
           label="Nicho"
           param="nicho"
           options={niches}
+          isNested={(niche) => niches.includes(nicheParents(niche)[0])}
           selected={selectedNicho}
         />
         <FilterMenu
@@ -156,12 +158,14 @@ function FilterMenu({
   options,
   selected,
   labels,
+  isNested,
 }: {
   label: string;
   param: string;
   options: string[];
   selected: string[];
   labels?: Record<string, string>;
+  isNested?: (option: string) => boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -189,7 +193,7 @@ function FilterMenu({
             {options.map((option) => {
               const id = `${param}-${option}`.replace(/[^\p{L}\p{N}-]+/gu, "-");
               return (
-                <li key={option}>
+                <li key={option} className={isNested?.(option) ? "pl-6" : undefined}>
                   <label htmlFor={id} className="flex items-start gap-2 text-sm text-white">
                     <input
                       id={id}

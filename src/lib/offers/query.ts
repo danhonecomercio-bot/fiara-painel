@@ -1,4 +1,5 @@
 import { formatFunnel, ticketInBrl } from "./format";
+import { matchesNiche, nicheParents } from "./niches";
 import type { ModelingCheck } from "./schema";
 import type { OfferCard } from "./types";
 
@@ -109,7 +110,7 @@ export function parseFilters(params: {
 export function filterAndSort(cards: OfferCard[], filters: OfferFilters) {
   const query = fold(filters.q.trim());
   const filtered = cards.filter((card) => {
-    if (filters.nicho.length > 0 && !filters.nicho.includes(card.niche ?? "")) return false;
+    if (filters.nicho.length > 0 && !matchesNiche(card.niche, filters.nicho)) return false;
     if (filters.idioma.length > 0 && !filters.idioma.includes(card.language_country ?? "")) {
       return false;
     }
@@ -123,6 +124,7 @@ export function filterAndSort(cards: OfferCard[], filters: OfferFilters) {
       card.slug,
       card.promise,
       card.niche,
+      ...nicheParents(card.niche),
       card.language_country,
       card.front_ticket,
       card.funnel_model,

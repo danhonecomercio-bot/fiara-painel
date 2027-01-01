@@ -3,6 +3,7 @@ import { OfferFilters } from "@/components/offer-filters";
 import { OfferList } from "@/components/offer-list";
 import { latestModelarByOffer } from "@/lib/actions/modelar-list";
 import { listOfferCards } from "@/lib/data/read-offers";
+import { orderNiches } from "@/lib/offers/niches";
 import { filterAndSort, parseFilters } from "@/lib/offers/query";
 
 export const metadata = { title: "Ofertas" };
@@ -26,7 +27,6 @@ export default async function OfertasPage({
   for (const idioma of filters.idioma) {
     if (!languages.includes(idioma)) languages.push(idioma);
   }
-  niches.sort((a, b) => a.localeCompare(b, "pt-BR"));
   languages.sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const ads = offers.reduce((sum, offer) => sum + (offer.total_active_ads ?? 0), 0);
@@ -52,7 +52,7 @@ export default async function OfertasPage({
           </p>
         ) : null}
       </header>
-      <OfferFilters niches={niches} languages={languages} />
+      <OfferFilters niches={orderNiches(niches)} languages={languages} />
       {offers.length === 0 ? (
         <div className="rounded-md border border-line bg-panel px-4 py-8">
           <h2 className="font-subtitle text-2xl text-gold">Nenhuma oferta com esses filtros.</h2>

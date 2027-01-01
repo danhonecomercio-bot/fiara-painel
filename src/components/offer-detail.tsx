@@ -6,6 +6,7 @@ import { OfferActions } from "@/components/offer-actions";
 import { OportunidadeMark, OpportunityBadge } from "@/components/opportunity-badge";
 import type { OfferAction } from "@/lib/actions/types";
 import { formatBumpPrice, formatCalendarDate, formatFunnel, formatListUpdated, formatScanStamp, formatScore, formatUpdated, stripTracking } from "@/lib/offers/format";
+import { nicheParents } from "@/lib/offers/niches";
 import { isModelingOpportunity } from "@/lib/offers/query";
 import { SCAN_LANGUAGES } from "@/lib/offers/schema";
 import type { OfferDetail } from "@/lib/offers/types";
@@ -80,7 +81,7 @@ export function OfferDetailView({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <dl>
-          <Field label="Nicho">{text(offer.niche)}</Field>
+          <Field label="Nicho">{text([offer.niche, ...nicheParents(offer.niche)].filter(Boolean).join(" · ") || null)}</Field>
           <Field label="Idioma/país">{text(offer.language_country)}</Field>
           <Field label="Oportunidade">{isModelingOpportunity(offer.modeling_check) ? "Sim" : "Não"}</Field>
           <Field label="Notas de oportunidade">{text(offer.opportunity_notes)}</Field>

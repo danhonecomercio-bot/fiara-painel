@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { filterAndSort, isModelingOpportunity, nextOrdem, parseFilters, sortDirection } from "./query";
+import { orderNiches } from "./niches";
 import type { OfferCard } from "./types";
 
 function card(partial: Partial<OfferCard> & Pick<OfferCard, "slug" | "title">): OfferCard {
@@ -186,5 +187,27 @@ describe("filtros", () => {
       result.map((item) => item.slug),
       ["c"],
     );
+  });
+
+  it("Glúteos aparece em Fitness, em Saúde e sozinho", () => {
+    const fit = [
+      card({ slug: "glu", title: "Glu", niche: "Glúteos" }),
+      card({ slug: "fit", title: "Fit", niche: "Fitness" }),
+      card({ slug: "sau", title: "Sau", niche: "Saúde" }),
+      card({ slug: "pil", title: "Pil", niche: "Pilates" }),
+    ];
+    const slugs = (nicho: string) =>
+      filterAndSort(fit, parseFilters({ nicho }))
+        .map((item) => item.slug)
+        .sort();
+    assert.deepEqual(slugs("Fitness"), ["fit", "glu"]);
+    assert.deepEqual(slugs("Saúde"), ["glu", "sau"]);
+    assert.deepEqual(slugs("Glúteos"), ["glu"]);
+    assert.deepEqual(slugs("Pilates"), ["pil"]);
+  });
+
+  it("lista o subnicho logo abaixo do nicho pai", () => {
+    assert.deepEqual(orderNiches(["Saúde", "Glúteos", "Fitness", "Beleza"]), ["Beleza", "Fitness", "Glúteos", "Saúde"]);
+    assert.deepEqual(orderNiches(["Saúde", "Glúteos"]), ["Glúteos", "Saúde"]);
   });
 });

@@ -132,7 +132,7 @@ curl -sS -X POST "$APP_URL/api/offers" \
 | --- | --- |
 | `slug` | Obrigatório, estável, sem espaço e sem `/`. |
 | `title` | Obrigatório. |
-| `niche` | Texto de até 120 caracteres, ou `null`. O `PATCH` aceita. |
+| `niche` | Texto de até 120 caracteres, ou `null`. O `PATCH` aceita. Subnicho vai com o próprio nome: `Glúteos` já aparece também nos filtros Fitness e Saúde (`src/lib/offers/niches.ts`). |
 | `libraries` | Obrigatório. Pelo menos uma biblioteca da Meta. Cada `library_url` é http(s) e não pode repetir no mesmo payload. |
 | `google_library_url` | Opcional. URL http(s) do Google Ads Transparency Center. |
 | `opportunity` | Enum antigo, ainda aceito: `alta`, `media`, `baixa`, `nenhuma`, `nao_avaliada`. O painel não mostra mais esse valor. |

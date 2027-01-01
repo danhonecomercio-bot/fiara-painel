@@ -12,6 +12,7 @@ import {
   type Ordem,
   type SortColumn,
 } from "@/lib/offers/query";
+import { nicheParents } from "@/lib/offers/niches";
 import type { OfferCard } from "@/lib/offers/types";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +67,7 @@ export function OfferList({
                     previousCapturedAt={offer.prev_captured_at}
                   />
                 </td>
-                <td className="px-3 py-2.5">{offer.niche ?? "—"}</td>
+                <td className="px-3 py-2.5"><NicheText niche={offer.niche} /></td>
                 <td className="max-w-[16rem] px-3 py-2.5">
                   <ClampText text={offer.language_country} />
                 </td>
@@ -151,7 +152,7 @@ function OfferCardView({ offer, modelar }: { offer: OfferCard; modelar: OfferAct
         previousCapturedAt={offer.prev_captured_at}
       />
       <ul className="grid gap-0.5 text-sm text-muted">
-        <li>{offer.niche ?? "Nicho não informado"}</li>
+        <li><NicheText niche={offer.niche} empty="Nicho não informado" /></li>
         <li>
           <ClampText text={offer.language_country} empty="Idioma não informado" />
         </li>
@@ -164,6 +165,16 @@ function OfferCardView({ offer, modelar }: { offer: OfferCard; modelar: OfferAct
         {offer.last_captured_at ? formatListUpdated(offer.last_captured_at) : "—"}
       </p>
     </Link>
+  );
+}
+
+function NicheText({ niche, empty = "—" }: { niche: string | null; empty?: string }) {
+  const parents = nicheParents(niche);
+  return (
+    <>
+      {niche ?? empty}
+      {parents.length > 0 ? <span className="block text-xs text-muted">{parents.join(" · ")}</span> : null}
+    </>
   );
 }
 
